@@ -3096,6 +3096,16 @@ async function oauthSignIn(p){
   authBackSave(location.hash);
   const btn=$('oa-'+p);if(btn){btn.disabled=!0;btn.classList.add('busy')}
   try{
+    
+    if(SL_TWA){
+      const{data:od,error:oe}=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname,skipBrowserRedirect:!0}});
+      if(oe)throw oe;
+      const u=od&&od.url;if(!u)throw new Error('Sign-in failed');
+      let w=null;try{w=window.open(u,'_blank')}catch(e){w=null}
+      if(!w)location.assign(u);
+      else setTimeout(()=>{if(btn){btn.disabled=!1;btn.classList.remove('busy')}},4e3);
+      return;
+    }
     const{error:err}=await sb.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname}});
     if(err)throw err;
   }catch(e){
