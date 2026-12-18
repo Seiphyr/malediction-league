@@ -2092,6 +2092,16 @@ button.link.lg-ln{display:inline;min-height:0;font-size:inherit;vertical-align:b
 .pm-stk .pm-stn{max-width:10em;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 @media(max-width:620px){.pm-st{grid-column:1/-1;margin-top:0}}
 
+.pm-hd{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 4px}
+.pm-hd h2{margin:0}.pm-add{min-height:36px;padding:0 12px;font-size:12px}
+.fb-dlg{width:min(94vw,440px)}.fb-dlg .field{margin-bottom:12px}
+.fb-res{width:100%}.fb-res .seg-b{flex:1 1 0}.fb-res .seg-b.on{color:var(--bone);border-bottom-color:var(--crimson)}
+.fb-grid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:6px}
+.fb-grid>b{font-family:Oswald,sans-serif;font-size:10.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--bone-dim)}
+.fb-grid>span{font-size:13px;color:var(--bone)}.fb-grid input{width:100%;min-width:0}
+.fb-hint{margin:6px 0 0;font-size:12px}
+.fb-err{margin:0 0 10px;color:var(--crimson-txt);font-size:13px}.fb-err:empty{display:none}
+
 .col-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .col-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;flex:0 1 auto;min-width:0;margin-left:auto}
 .col-top .col-act{white-space:nowrap;align-self:auto}
@@ -10790,9 +10800,9 @@ async function renderProfile(){
   
   slDropDu(all,slDuIds(dus)).filter(m=>m.winner_id===u.id||m.loser_id===u.id).forEach(m=>{const w=m.winner_id===u.id;
     s.push({win:w,src:m.kind||"standard",when:m.created_at||"",league:m.league_id,mySk:w?m.winner_seeker:m.loser_seeker,oppSk:w?m.loser_seeker:m.winner_seeker,myTer:w?m.winner_terrain:m.loser_terrain,oppId:w?m.loser_id:m.winner_id})});
-  fbs.forEach(f=>{s.push({id:f.id,win:"win"===f.result,src:"fb",when:f.played_on||f.created_at||"",mySk:f.my_seeker,oppSk:f.opp_seeker,myTer:f.my_terrain,oppTer:f.opp_terrain,oppName:f.opponent_name})});
+  fbs.forEach(f=>{s.push({id:f.id,win:"win"===f.result,draw:"draw"===f.result,st:pmStOf(f),sk:fbSortKey(f),src:"fb",when:f.played_on||f.created_at||"",mySk:f.my_seeker,oppSk:f.opp_seeker,myTer:f.my_terrain,oppTer:f.opp_terrain,oppName:f.opponent_name})});
   dus.forEach(d=>{s.push({id:d.id,du:1,win:!d.is_draw&&!!d.won,draw:!!d.is_draw,src:d.tournament_id?"tournament":"standard",when:d.played_at||"",mySk:d.my_seeker,oppSk:d.opp_seeker,myTer:d.my_terrain,oppTer:d.opp_terrain,oppId:d.opponent_id||null,oppName:d.vs_guest&&!d.opponent_name?"Guest":d.opponent_name,vg:!!d.vs_guest,tnName:d.tournament_name||"",tnId:d.tournament_id||"",st:pmStOf(d)})});
-  s.sort((a,b)=>(a.when||"").localeCompare(b.when||""));
+  s.sort((a,b)=>(a.sk||a.when||"").localeCompare(b.sk||b.when||""));
   
   const gm=(gms||[]).map(pgRow);
   const scope=own&&(["standard","tournament"].includes(window._msScope)||"fb"===window._msScope&&fbs.length)?window._msScope:"",r=scope?s.filter(x=>x.src===scope):s,
@@ -10844,7 +10854,7 @@ async function renderProfile(){
       ${[["","All"],["standard","Standard"],["tournament","Tournaments"]].concat(fbs.length?[["fb","By hand"]]:[]).map(([k,l])=>`<button class="seg-b ${scope===k?"on":""}" aria-pressed="${scope===k}" onclick="window._msScope=${jsq(k)};renderProfile()">${l}</button>`).join("")}
     </span></div>`:""}
     ${last.length?`<div class="ms-form" style="margin-top:10px"><span class="tm-label" style="margin:0 10px 0 0">Last 10</span>
-      ${last.map(x=>`<span class="fsq ${x.draw?"d":x.win?"w":"l"}" title="${x.draw?"Draw":x.win?"Win":"Loss"}${"fb"===x.src?" (logged by hand)":x.vg?" (vs guest)":"tournament"===x.src?" (tournament)":""}"></span>`).join("")}
+      ${last.map(x=>`<span class="fsq ${x.draw?"d":x.win?"w":"l"}" title="${x.draw?"Draw":x.win?"Win":"Loss"}${"fb"===x.src?" (added by hand)":x.vg?" (vs guest)":"tournament"===x.src?" (tournament)":""}"></span>`).join("")}
       <span class="hint" style="font-size:11px;margin-left:8px">oldest → newest</span></div>`:""}
   </div>`;
   if(!r.length)own||gmS.length||(b+=`<div class="panel plain"><div class="empty">No games on record that you can see. Results from private communities stay inside them.</div></div>`);
@@ -10861,8 +10871,8 @@ async function renderProfile(){
   
   const pl=r.filter(x=>x.du||"fb"===x.src).reverse(),lim="private"===mv||"players"===mv&&!me,nm=esc(u.display_name||"This player");
   window._pmL=pl,window._pmG=gmS,window._pmOwn=own,window._pmN=25;
-  if(own||pl.length||gmS.length||lim)b+=`<div class="panel plain" id="pf-matches"><h2 style="margin:0 0 4px">Matches</h2>
-    <p class="hint" style="margin:0 0 10px">${own?`Matches you play with Play › Match. Shown to ${{players:"signed-in players",private:"you and your opponents only"}[me.matches_visibility]||"everyone"}; change it in Settings.${fbs.length?" Games you logged by hand are only ever shown to you.":""}${dus.some(d=>d&&d.vs_guest)?" Matches against a guest are only ever shown to you.":""}`:lim?"private"===mv?`${nm} keeps their matches private.${me?" Only matches you played together are shown.":""}`:`Sign in to see ${nm}'s matches.`:"Played with Play › Match, newest first."}</p>
+  if(own||pl.length||gmS.length||lim)b+=`<div class="panel plain" id="pf-matches"><div class="pm-hd"><h2>Matches</h2>${own?'<button type="button" class="ghost pm-add" onclick="fbAddOpen()">+ Add a played match</button>':""}</div>
+    <p class="hint" style="margin:0 0 10px">${own?`Matches you play with Play › Match. Shown to ${{players:"signed-in players",private:"you and your opponents only"}[me.matches_visibility]||"everyone"}; change it in Settings. Matches you add by hand are only ever shown to you and stay out of the Meta.${dus.some(d=>d&&d.vs_guest)?" Matches against a guest are only ever shown to you.":""}`:lim?"private"===mv?`${nm} keeps their matches private.${me?" Only matches you played together are shown.":""}`:`Sign in to see ${nm}'s matches.`:"Played with Play › Match, newest first."}</p>
     <div id="pm-list">${pmList()}</div></div>`;
   el.innerHTML=b;window._pfMx&&(window._pfMx=0,setTimeout(()=>{const m=$("pf-matches");m&&m.scrollIntoView({block:"start"})},60));
 }
@@ -10878,13 +10888,13 @@ function pmStH(s){if(!s)return"";const f=(l,p)=>{const a=pmNum(p[0]),b=pmNum(p[1
 
 function pgStH(P){const a=(P||[]).filter(p=>null!=pmNum(p.echo)||null!=pmNum(p.relics)),v=x=>null==pmNum(x)?"–":pmNum(x);return a.length?`<span class="pm-st" title="Final Echo and Relics of each player">${a.map(p=>`<span class="pm-stk"><b class="pm-stn">${esc(p.name||"Private player")}</b><small>Echo</small><b>${v(p.echo)}</b><small>Relics</small><b>${v(p.relics)}</b></span>`).join("")}</span>`:""}
 function pmRow(x,own){const fb="fb"===x.src,dt=x.when?fb&&10===x.when.length?fmtDate(x.when):fmtDateTs(x.when):"",gone=!x.oppId||"Deleted player"===x.oppName,
-    o=fb?`<span class="pm-on">${esc(x.oppName||"Unknown opponent")}</span><span class="pm-tag">logged by hand</span>`:x.vg?`<span class="pm-on">${esc(x.oppName||"Guest")}</span><span class="pm-tag">vs guest</span>`:gone?`<span class="pm-on">${esc(x.oppName||"Private player")}</span>`:`<a class="pm-on" href="#/profile/${esc(x.oppId)}">${esc(x.oppName||"A Seeker")}</a>`;
+    o=fb?`<span class="pm-on">${esc(x.oppName||"Unknown opponent")}</span><span class="pm-tag">added by hand</span>`:x.vg?`<span class="pm-on">${esc(x.oppName||"Guest")}</span><span class="pm-tag">vs guest</span>`:gone?`<span class="pm-on">${esc(x.oppName||"Private player")}</span>`:`<a class="pm-on" href="#/profile/${esc(x.oppId)}">${esc(x.oppName||"A Seeker")}</a>`;
   return`<div class="pm-row${fb?" fb":""}"><span class="pm-d">${dt}</span><span class="pm-o"><small class="pm-vs">vs</small>${o}</span><span class="pm-ss">${pmSk(x.mySk,x.myTer)}<i>vs</i>${pmSk(x.oppSk,x.oppTer)}</span><span class="pm-r ${x.draw?"d":x.win?"w":"l"}">${x.draw?"Draw":x.win?"Win":"Loss"}</span>${x.tnName&&t3IdOk(x.tnId)?`<a class="pm-n" href="#/tournaments/${esc(x.tnId)}">${esc(x.tnName)}</a>`:`<span class="pm-n">${x.tnName?esc(x.tnName):""}</span>`}${own&&fb?`<button type="button" class="pm-x" aria-label="Delete this game" title="Delete this game" onclick="fbDel(${jsq(x.id)})">&#215;</button>`:'<span class="pm-xs"></span>'}${pmStH(x.st)}</div>`}
 
 function pmList(){const A=window._pmL||[],G=window._pmG||[],own=!!window._pmOwn,n=window._pmN||25,k=G.length&&["1v1","mp"].includes(window._pmK)?window._pmK:"",
     L="mp"===k?G:"1v1"===k||!G.length?A:pmMerge(A,G),g=L.some(x=>x.gm),a=!g||L.some(x=>!x.gm),
     f=G.length?`<div class="seg pm-k" role="group" aria-label="Which matches">${[["","All"],["1v1","1v1"],["mp","Multiplayer"]].map(([v,l])=>`<button type="button" class="seg-b ${k===v?"on":""}" aria-pressed="${k===v}" onclick="pmK(${jsq(v)})">${l}</button>`).join("")}</div>`:"";
-  if(!L.length)return f+`<div class="empty">${"1v1"===k?"No 1v1 matches to show.":own?`No matches yet. <button class="link" onclick="go('tracker')">Start one from Play › Match</button>`:"No matches to show."}</div>`;
+  if(!L.length)return f+`<div class="empty">${"1v1"===k?"No 1v1 matches to show.":own?`No matches yet. <button class="link" onclick="go('tracker')">Start one from Play › Match</button> or <button class="link" onclick="fbAddOpen()">add one you played</button>.`:"No matches to show."}</div>`;
   return f+`<div class="pm-list"><div class="pm-row pm-head" aria-hidden="true"><span>Date</span><span>${a?"Opponent":"Players"}</span><span>Seeker</span><span>${a?"Their Seeker":"Mastery"}</span><span>Result</span><span>${a?g?"Tournament / mode":"Tournament":"Mode"}</span><span></span></div>${L.slice(0,n).map(x=>x.gm?pgRowH(x):pmRow(x,own)).join("")}</div>${L.length>n?`<button class="ghost pm-more" onclick="pmMore()">Show more (${L.length-n} left)</button>`:""}`}
 function pmMerge(A,G){const o=[],t=x=>Date.parse(x.when)||0;let i=0,j=0;while(i<A.length||j<G.length)j>=G.length||i<A.length&&t(A[i])>=t(G[j])?o.push(A[i++]):o.push(G[j++]);return o}
 function pmK(v){window._pmK=v;window._pmN=25;const e=$("pm-list");e&&(e.innerHTML=pmList())}
@@ -10916,7 +10926,66 @@ function discordChip(n){return n?`<button type="button" class="ct-pill ct-dc" ti
 function malChip(u){const s=safeUrl(u);return s?`<a class="ct-pill ct-ml" href="${esc(s)}" target="_blank" rel="noopener noreferrer" title="Open the profile on malediction.gg" onclick="event.stopPropagation()"><span class="ct-ic ct-m" aria-hidden="true">M</span><small>Malediction</small><b>Profile &#8599;</b></a>`:""}
 function pfLink(e){return location.origin+location.pathname+"#/profile/"+e}
 function pfShare(e){const n=pfLink(e);if(navigator.share)return void navigator.share({url:n}).catch(err=>{err&&"AbortError"===err.name||copyText(n,()=>toast("Link copied",!0))});copyText(n,()=>toast("Link copied",!0))}
-async function fbDel(e){if(!await slConfirm({title:"Delete this game?",body:"You logged it by hand. Your stats will update.",ok:"Delete",danger:!0}))return;await slDeferDelete({kind:"fb",id:e,table:"free_battles",msg:"Game deleted",hide:()=>{cache.freeBattles=slHide("fb",cache.freeBattles)},done:()=>{cache.freeBattles=(cache.freeBattles||[]).filter(x=>x.id!==e)}})}
+async function fbDel(e){if(!await slConfirm({title:"Delete this game?",body:"You added it by hand. Your stats will update.",ok:"Delete",danger:!0}))return;await slDeferDelete({kind:"fb",id:e,table:"free_battles",msg:"Game deleted",hide:()=>{cache.freeBattles=slHide("fb",cache.freeBattles)},done:()=>{cache.freeBattles=(cache.freeBattles||[]).filter(x=>x.id!==e)}})}
+
+function fbToday(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
+function fbSortKey(f){const p=f.played_on||"",c=f.created_at?new Date(f.created_at):null;
+  if(!p)return f.created_at||"";
+  return c&&!isNaN(c)&&c.getFullYear()+"-"+String(c.getMonth()+1).padStart(2,"0")+"-"+String(c.getDate()).padStart(2,"0")===p?c.toISOString():p+"T12:00:00"}
+const FB_NUM=[["m","Mastery",-99,999],["e","Echo",0,99],["r","Relics",0,4]];
+function fbAddOpen(){if(!me)return go("auth");const old=$("fb-add");old&&old._slClose&&old._slClose();
+  const L=window._pmL||[],last=L.find(x=>x&&x.mySk&&x.myTer)||L.find(x=>x&&x.mySk),t=fbToday(),
+    mk=last&&seekerList().some(c=>c.n===last.mySk)?last.mySk:"",mt=last&&TERRAINS.includes(last.myTer)?last.myTer:"",
+    num=(id,lab,lo,hi)=>`<input id="${id}" class="fb-n" type="number"${lo<0?"":' inputmode="numeric"'} step="1" min="${lo}" max="${hi}" aria-label="${lab}" autocomplete="off">`,
+    d=document.createElement("div");
+  d.className="tkov";d.id="fb-add";
+  d.innerHTML=`<div class="tkmodal fb-dlg" role="dialog" aria-modal="true" aria-labelledby="fb-add-h">
+    <h3 id="fb-add-h">Add a played match</h3>
+    <p class="tk-ask-t">A 1v1 match you played without the app. Only you see it, on your profile: it counts in your record, never in the Meta.</p>
+    <label class="field"><span>Date</span><input id="fb-date" type="date" value="${t}" min="2024-01-01" max="${t}" required></label>
+    <div class="field"><span class="du-lab" id="fb-res-l">Result</span><div class="seg fb-res" role="radiogroup" aria-labelledby="fb-res-l">${[["win","Win"],["loss","Loss"],["draw","Draw"]].map(([k,l],i)=>`<button type="button" class="seg-b" role="radio" aria-checked="false" data-r="${k}"${i?' tabindex="-1"':" data-autofocus"} onclick="fbRes(this)" onkeydown="fbResKey(event)">${l}</button>`).join("")}</div></div>
+    ${duSkSel("fb-msk","Your Seeker","Pick your Seeker",mk,"fbSkPick(this)")}
+    ${duTerSel("fb-mter","Your terrain","Pick your terrain",mt,"")}
+    <label class="field"><span>Opponent's name <small class="du-opt">(optional)</small></span><input id="fb-on" type="text" maxlength="24" autocomplete="off" placeholder="Opponent"></label>
+    ${duSkSel("fb-osk","Their Seeker","Pick their Seeker","","fbSkPick(this)")}
+    ${duTerSel("fb-oter","Their terrain","Pick their terrain","","")}
+    <div class="field fb-nums" role="group" aria-labelledby="fb-nums-l"><span class="du-lab" id="fb-nums-l">Final numbers <small class="du-opt">(optional)</small></span>
+      <div class="fb-grid"><span></span><b>You</b><b>Opponent</b>${FB_NUM.map(([k,l,lo,hi])=>`<span>${l}</span>${num("fb-m"+k,"Your "+l,lo,hi)}${num("fb-o"+k,"Opponent's "+l,lo,hi)}`).join("")}</div>
+      <p class="hint fb-hint">Relics: how many each player held at the end, 0 to 4.</p></div>
+    <p class="fb-err" id="fb-err" role="alert"></p>
+    <div class="tk-ask-row"><button class="ghost" data-close>Cancel</button><button class="act" id="fb-go">Save match</button></div>
+  </div>`;
+  let done=!1;const fin=()=>{if(done||d._busy)return;done=!0;d.remove()};
+  d._slClose=fin;d.onclick=e=>{e.target===d&&fin()};d.querySelector("[data-close]").onclick=fin;
+  d.querySelector("#fb-go").onclick=()=>fbAddSave(d,fin);
+  document.body.appendChild(d)}
+function fbRes(b){const g=b.parentNode;g.querySelectorAll(".seg-b").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",on);x.tabIndex=on?0:-1});b.focus()}
+function fbResKey(e){const k=e.key,b=e.currentTarget,a=[...b.parentNode.querySelectorAll(".seg-b")],i=a.indexOf(b),n="ArrowRight"===k||"ArrowDown"===k?1:"ArrowLeft"===k||"ArrowUp"===k?-1:0;n&&(e.preventDefault(),fbRes(a[(i+n+a.length)%a.length]))}
+function fbSkPick(el){const c=seekerList().find(x=>x.n===el.value),w=el.closest(".du-sk"),f=w&&w.querySelector(".du-fi");if(!w)return;f&&(f.innerHTML=c?fBadges(c.f):"");c?w.style.setProperty("--fac",facHex(c.f)):w.style.removeProperty("--fac")}
+async function fbAddSave(d,fin){const q=s=>d.querySelector(s),err=q("#fb-err"),go_=q("#fb-go"),say=(m,el)=>{err.textContent=m;el&&el.focus()};
+  if(go_.disabled)return;
+  const date=q("#fb-date").value,t=fbToday(),rb=q(".fb-res .on"),res=rb?rb.dataset.r:"",
+    ms=q("#fb-msk").value,mt=q("#fb-mter").value,os=q("#fb-osk").value,ot=q("#fb-oter").value,on=q("#fb-on").value.trim().replace(/\s+/g," ");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>t||date<"2024-01-01")return say("Pick the day you played, today at the latest.",q("#fb-date"));
+  if(!res)return say("Pick the result: win, loss or draw.",q(".fb-res .seg-b"));
+  if(!ms)return say("Pick your Seeker.",q("#fb-msk"));
+  if(!mt)return say("Pick your terrain.",q("#fb-mter"));
+  if(!os)return say("Pick their Seeker.",q("#fb-osk"));
+  if(!ot)return say("Pick their terrain.",q("#fb-oter"));
+  const v={};for(const[k,l,lo,hi]of FB_NUM)for(const w of["m","o"]){const el=q("#fb-"+w+k),raw=String(el.value||"").trim();
+    if(el.validity&&el.validity.badInput)return say(l+" must be a whole number.",el);
+    if(""===raw){v[w+k]=null;continue}
+    const n=Number(raw);if(!Number.isInteger(n)||n<lo||n>hi)return say(`${l} must be a whole number from ${lo} to ${hi}.`,el);
+    v[w+k]=n}
+  err.textContent="";go_.disabled=!0;go_.textContent="Saving…";d._busy=1;
+  let r;try{r=await sb.rpc("fb_log",{p_played_on:date,p_result:res,p_my_seeker:ms,p_my_terrain:mt,p_opp_seeker:os,p_opp_terrain:ot,p_opp_name:on||null,
+    p_my_score:v.mm,p_opp_score:v.om,p_my_echo:v.me,p_opp_echo:v.oe,p_my_relics:v.mr,p_opp_relics:v.or})}catch(x){r={error:x}}
+  d._busy=0;go_.disabled=!1;go_.textContent="Save match";
+  if(r.error){const e=r.error,c=e.code||"";
+    return say("PGRST202"===c||"PGRST205"===c?"Adding a played match needs a site update that is not live yet. Try again later."
+      :["22023","54000","42501"].includes(c)&&e.message?e.message+".":"Could not save the match. Check your connection and try again.",null)}
+  fin();toast("Match added to your profile",!0);cache.freeBattles=null;window._msScope="";"profile"===route.view&&renderProfile()}
 
 
 const TN_TABS=[["all","All"],["comm","Communities"]];
